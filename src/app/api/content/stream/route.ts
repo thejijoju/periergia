@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { getNodeById, getCachedContent, putCachedContent } from "@/lib/store";
 import { generateContent } from "@/lib/generate";
 import { getAnthropic } from "@/lib/anthropic";
+import { guardGeneration, refreshAllowed } from "@/lib/generationGuard";
 
 export const runtime = "nodejs";
 // Generation can run well past 60s; fluid compute allows up to 300s even on Hobby.
@@ -52,7 +53,7 @@ export async function POST(req: Request) {
   const key = { nodeId, depth, level, format: contentMode(mode), lang: normalizeLang(payload.lang) };
 
   // Cache hit → serve the stored article immediately (reviewed flag in a header).
-  if (!payload.refresh) {
+  if (!refreshAllowed(req, payload.refresh)) {
     const cached = await getCachedContent(key);
     if (cached && cached.generated) {
       return new Response(cached.body, { headers: headers(true, cached.reviewed) });
@@ -65,6 +66,17 @@ export async function POST(req: Request) {
   if (!getAnthropic()) {
     const content = await generateContent(node, key);
     return new Response(content.body, { headers: headers(false, false) });
+  }
+
+  // Everything past here is a paid Claude call — crawlers, floods and the daily
+  // cap stop at the guard (see lib/generationGuard.ts).
+  const guard = await guardGeneration(req);
+  if (!guard.ok) {
+    console.warn(`generation refused for ${nodeId}: ${guard.reason}`);
+    return new Response("This article hasn't been written yet. Please check back later.", {
+      status: guard.status,
+      headers: headers(false, false),
+    });
   }
 
   const encoder = new TextEncoder();

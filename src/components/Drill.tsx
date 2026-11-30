@@ -796,7 +796,8 @@ const GENERATORS: Record<string, Generator> = {
   // Is this system closed under this operation?
   "closure-check": (rng, lvl) => {
     const keys = lvl === 1 ? ["N", "Z"] : lvl === 2 ? ["N", "Z", "Q", "R"] : ["N", "Z", "Q", "R", "I"];
-    const sys = SYSTEMS.find((s) => s.key === pick(rng, keys))!;
+    const sysKey = pick(rng, keys);
+    const sys = SYSTEMS.find((s) => s.key === sysKey)!;
     const op = pick(rng, OPS);
     const [closed, note] = CLOSURE[sys.key][op.key];
     return {

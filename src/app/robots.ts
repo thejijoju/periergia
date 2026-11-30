@@ -26,9 +26,13 @@ const BLOCKED_BOTS = [
   "ImagesiftBot",
   "cohere-ai",
   "YouBot",
+  // Every Meta/Facebook crawler (incl. link previews and catalog)
   "Meta-ExternalAgent",
   "Meta-ExternalFetcher",
+  "Meta-WebIndexer",
   "FacebookBot",
+  "facebookexternalhit",
+  "facebookcatalog",
   "Timpibot",
   "VelenPublicWebCrawler",
   "Scrapy",

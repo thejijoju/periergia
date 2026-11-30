@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { LANG_COOKIE, normalizeLang } from "@/lib/i18n";
+import { BLOCKED_UA } from "@/lib/bots";
 
 const COUNTRY_COOKIE = "periergia_country";
 
@@ -20,8 +21,7 @@ const COUNTRY_COOKIE = "periergia_country";
 // user-agent and geolocate to a real city. Those are indistinguishable from a
 // person at the request level and need a WAF / bot-management challenge
 // (Vercel Firewall) — a dashboard setting, not code.
-const BLOCKED_UA =
-  /GPTBot|ClaudeBot|Claude-Web|anthropic-ai|CCBot|Bytespider|Amazonbot|Omgilibot|Omgili|Diffbot|ImagesiftBot|cohere-ai|YouBot|Meta-ExternalAgent|Meta-ExternalFetcher|FacebookBot|Timpibot|VelenPublicWebCrawler|Scrapy|AhrefsBot|SemrushBot|MJ12bot|DotBot|DataForSeoBot|BLEXBot|PetalBot|serpstatbot|ZoominfoBot|Seekr|SERankingBacklinksBot|ElevenlabsCrawler|RiverBot|Reflectionbot|python-requests|Go-http-client|node-fetch/i;
+// The user-agent list lives in lib/bots.ts (shared with the generation guard).
 
 export function middleware(req: NextRequest) {
   const ua = req.headers.get("user-agent") ?? "";
