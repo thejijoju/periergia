@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { Level, QuizQuestion } from "@/lib/types";
 import { getNodeById, getCachedQuiz, putCachedQuiz } from "@/lib/store";
 import { generateQuiz, gradeOpenAnswer } from "@/lib/generate";
+import { generationAuthorized } from "@/lib/generationGuard";
 
 export const runtime = "nodejs";
 // Quiz generation + open-answer grading call Claude — give headroom.
@@ -44,6 +45,11 @@ export async function POST(req: Request) {
   const cached = await getCachedQuiz(nodeId, level);
   if (cached && cached.generated) {
     return NextResponse.json({ questions: cached.questions, generated: cached.generated });
+  }
+
+  // Generation is locked (lib/generationGuard.ts): no quiz yet → none shown.
+  if (!generationAuthorized(req)) {
+    return NextResponse.json({ questions: [], generated: false });
   }
 
   const quiz = await generateQuiz(node, level);

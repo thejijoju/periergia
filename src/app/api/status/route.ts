@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAnthropic, MODEL } from "@/lib/anthropic";
 import { generateContent } from "@/lib/generate";
 import { getNodeById, getNodes, treeSource } from "@/lib/store";
+import { generationAuthorized } from "@/lib/generationGuard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic"; // always read live env, never cache
@@ -59,6 +60,12 @@ export async function GET(req: Request) {
   };
 
   const params = new URL(req.url).searchParams;
+
+  // ?gen=1 and ?test=1 call Claude (gen=1 writes a full, uncached article), so
+  // they need the owner's GENERATION_SECRET like any other generation.
+  if ((params.get("gen") === "1" || params.get("test") === "1") && !generationAuthorized(req)) {
+    return NextResponse.json({ ...base, error: "generation locked" }, { status: 403 });
+  }
 
   // ?gen=1 → run the REAL content generator on a known node and report result.
   if (params.get("gen") === "1") {

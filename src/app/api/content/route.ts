@@ -4,7 +4,7 @@ import { type Mode, contentMode, getMode } from "@/lib/modes";
 import { normalizeLang } from "@/lib/i18n";
 import { getNodeById, getCachedContent, putCachedContent } from "@/lib/store";
 import { generateContent } from "@/lib/generate";
-import { guardGeneration, refreshAllowed } from "@/lib/generationGuard";
+import { generationAuthorized } from "@/lib/generationGuard";
 
 export const runtime = "nodejs";
 // Claude generation (esp. detailed/research depth) can run well past 60s —
@@ -46,20 +46,20 @@ export async function POST(req: Request) {
   // Only trust a real (Claude-generated) cache hit. Placeholder rows (from runs
   // without a key) are treated as a miss so they regenerate once a key is set.
   // refresh: true skips the cache and re-caches — for upgrading old articles
-  // after generation improvements (the fresh result overwrites the row). Needs
-  // the CONTENT_REFRESH_SECRET header; otherwise it is ignored.
-  if (!refreshAllowed(req, payload.refresh)) {
+  // after generation improvements (the fresh result overwrites the row). Only
+  // honoured on an owner-authorized request; otherwise it is ignored.
+  const authorized = generationAuthorized(req);
+  if (!(authorized && payload.refresh)) {
     const cached = await getCachedContent(key);
     if (cached && cached.generated) {
       return NextResponse.json({ body: cached.body, generated: cached.generated, reviewed: cached.reviewed });
     }
   }
 
-  // Cache miss → a paid Claude call. Crawlers, floods and the daily cap stop here.
-  const guard = await guardGeneration(req);
-  if (!guard.ok) {
-    console.warn(`generation refused for ${nodeId}: ${guard.reason}`);
-    return NextResponse.json({ body: "", generated: false, error: guard.reason }, { status: guard.status });
+  // Cache miss. Generation is locked (lib/generationGuard.ts): only the owner
+  // writes new classes, never a reader or a crawler.
+  if (!authorized) {
+    return NextResponse.json({ body: "", generated: false, error: "not-written" }, { status: 404 });
   }
 
   try {

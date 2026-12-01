@@ -1215,7 +1215,7 @@ export function Reader({
 
       {!generated && !loading && (
         <p className="mt-4 font-mono text-[10.5px] tracking-[0.04em] text-whisper uppercase">
-          Placeholder — set ANTHROPIC_API_KEY for original content
+          Not written yet
         </p>
       )}
 
